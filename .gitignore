@@ -16,3 +16,6 @@
 
 #Python
 *.ipynb_checkpoints
+
+#Others
+histogram*.png
