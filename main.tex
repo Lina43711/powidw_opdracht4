@@ -1,19 +1,478 @@
 \documentclass{beamer}
 \usetheme{Madrid}
 
+\usepackage{amsmath, amssymb}
+\usepackage{hyperref}
 
-\title{Cryptography}
+\newcommand{\ulr}[1]{\textcolor{red}{\underline{#1}}}
+\newcommand{\ulb}[1]{\textcolor{blue}{\underline{#1}}}
+\newcommand{\ulg}[1]{\textcolor{green}{\underline{#1}}}
+
+
+\usepackage{tikz}
+\usetikzlibrary{tikzmark, positioning, arrows.meta}
+
+\usepackage{graphicx}
+
+\usepackage{booktabs}
+
+\setlength{\parindent}{0pt}
+
+\binoppenalty = 10000
+\relpenalty = 10000
+
+\title{Cryptography: Vigenère and RSA}
 \author{Lina Martens \& Siebe Van Bockland}
-
-\date{14 dec 2026}
+\date{14 December 2026}
 
 \begin{document}
 
-\frame{\titlepage}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% SIEBE PART
+\begin{frame}[plain]
+  \centering
+  \vspace{2.5cm}
+  {\Huge\bfseries PART 1: Vigenère}\\[0.5cm]
+\end{frame}
 
 \begin{frame}
-\frametitle{Sample frame title}
-This is some text in the first frame. This is some text in the first frame. This is some text in the first frame.
+\section{Introduction}
+\frametitle{Problem}
+\begin{block}{Problem}
+Sending information to specific people. However, the information becomes invaluable when intercepted by the wrong person.
+\end{block}
 \end{frame}
+\begin{frame}
+\frametitle{Caesar cipher}
+The Caesar cipher shifts the alphabet a predetermined amount of spaces (originally $3$).
+
+\vspace{8mm}
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+    \hline
+    A & B & C & D & E & F & G & H & I & J & \tikzmarknode{P1}{...}\\
+    \hline
+    D & E & F & G & H & I & J & K & L & M & \tikzmarknode{P2}{...}\\
+    \hline
+\end{tabular}
+
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[-{Stealth}, thick, red]
+        (P1.east) to[bend left=30]
+        node[midway, right] {$+3$}
+        (P2.east);
+\end{tikzpicture}
+\vspace{8mm}
+\begin{block}{Example}
+hello world $\rightarrow$ khoor zruog
+\end{block}
+\end{frame}
+
+\begin{frame}
+\frametitle{Caesar cipher}
+The encoded message can easily be decoded by using the reverse transformation or statistics.
+
+\vspace{8mm}
+
+  \begin{columns}[c]
+    \begin{tabular}{|c|c|c|c|c|c|c|c|}
+        \hline
+        A & B & C & D & E & F & \tikzmarknode{P1}{...}\\
+        \hline
+        X & Y & Z & A & B & C & \tikzmarknode{P2}{...}\\
+    \hline
+    \end{tabular}
+
+    \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{pictures/histogram_dutch.png}\\
+        {\small Figure 1: Dutch letter frequency}
+  \end{columns}
+
+
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[-{Stealth}, thick, red]
+        (P1.east) to[bend left=30]
+        node[midway, right] {$-3$}
+        (P2.east);
+\end{tikzpicture}
+\vspace{8mm}
+\begin{block}{Example}
+khoor zruog $\rightarrow$ hello world
+\end{block}
+\end{frame}
+
+\begin{frame}
+\frametitle{Definition}
+\begin{block}{Definition}
+Cryptography is defined as the practice and study of techniques for secure communication in the presence of adversarial behavior.
+\end{block}
+\end{frame}
+
+\begin{frame}
+\frametitle{History}
+
+
+\begin{tikzpicture}[remember picture, overlay]
+
+% Vertical timeline links op de slide
+\draw[very thick, blue]
+  ([xshift=3cm,yshift=-1cm]current page.north west)
+  --
+  ([xshift=3cm,yshift=0.5cm]current page.south west);
+
+% Events
+\foreach \y/\year/\description in {
+  -1.5/{1900 BCE.}/{First appearance of cryptographs},
+  -3.5/{1467}/{Change to polyalphabetic ciphers \newline (Leon Battista Alberti)},
+  -5/{1553}/{Invention of the Vigenère cipher \newline (Giovan Battista Bellaso)},
+  -7.5/{1854}/{Possible first solution (Charles Babbage)},
+  -8.5/{1861}/{First published solution (Friedrich Kasiski)}
+} {
+    % Timeline marker
+    \fill[blue]
+      ([xshift=3cm,yshift=\y cm]current page.north west)
+      circle (4pt);
+
+    % Year
+    \node[anchor=east]
+      at ([xshift=2.7cm,yshift=\y cm]current page.north west)
+      {\textbf{\year}};
+
+    % Description
+    \node[anchor=west, align=left, text width=8cm]
+      at ([xshift=3.3cm,yshift=\y cm]current page.north west)
+      {\description};
+}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}
+\frametitle{The Vigenère cipher}
+\centering
+
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+    \hline
+    A & B & C & D & E & F & G & H & I & J & {...}\\
+    \hline
+    K & L & M & N & O & P & Q & R & S & T & {...}\\
+    \hline
+\end{tabular}
+
+\vspace*{8mm}
+
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+    \hline
+    A & B & C & D & E & F & G & H & I & J & {...}\\
+    \hline
+    E & F & G & H & I & J & K & L & M & N & {...}\\
+    \hline
+\end{tabular}
+
+\vspace{8mm}
+
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+    \hline
+    A & B & C & D & E & F & G & H & I & J & {...}\\
+    \hline
+    Y & Z & A & B & C & D & E & F & G & H & {...}\\
+    \hline
+\end{tabular}
+
+\end{frame}
+\begin{frame}{Cracking the Vigenère code}
+  \begin{enumerate}
+    \item Find the key length $N$
+    \item Split the ciphertext into $N$ subtexts
+    \item Frequency analysis on each subtext 
+    \item Rebuild the keyword and decrypt
+  \end{enumerate}
+  \vspace{0.3cm}
+\end{frame}
+
+\begin{frame}{Step 1: Finding the key length}
+  \begin{itemize}
+    \item Look for repeated sequences of 4 to 6 letters in the ciphertext
+    \item Record the start positions of each repetition
+    \item Take the differences between positions
+    \item Their greatest common divisor gives $N$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Step1: Finding the key length}
+\small
+\texttt{\\
+  \alt<2->{\ulr{YRNVCM}}{YRNVCM}BUSTVNUIZWCYTEHCGOGHAPCSGBMTYZOFGTHWVNERYEGGLCNVPETLXEQ\\
+  OSPR\alt<3->{\ulb{NRECMEQC}}{NRECMEQC}JCJHWPTUYEVCWMTNTTDVGKJQIPWZETBAVTQXAAPMRGHARYMKC\\
+VXUPTINQVPFYFJZNOTVFCQWVTBBMVUMCVEPUWQGLDMONZMNUPTEMKLBOYZKZJ\\
+HSMUJDJZMGGVKYFBRATBSYCXVVHQHZBUMBNEBXVGHZXVTRECMEQCZKNHWRBQT\\
+EZQNQMIYTVNJTVFPAAGRWBUGHACXEJHWTTMPDWGSMPHQTEVQHZVAUCXJCGBLY\\
+YPRRBBRPPMSVRFBMJYYHKINUMNOUHKETWPCXWLRMJXUKHTTKLQIMPNQVVNXHW\\
+TUMCFPJXBOCPSVLRTLMIYBZJ\alt<4->{\ulg{PCIPNVT}}{PCIPNVT}QEKWMXUPTIKQFUKDZZCEKGMJUDIVDK\\
+XNPOLPCIMNXTOUBV\alt<3->{\ulb{NRECMEQC}}{NRECMEQC}EUJXMHNHPUETCIPNVTCIGYLCUDDGGKGORUBPR\\
+APMAEBGSUE\alt<4->{\ulg{PCIPNVT}}{PCIPNVT}IACIBGMOWZENBRMIB\alt<2->{\ulr{YRNVCM}}{YRNVCM}MLQTXZKCVJIQSMONIZWCY\\
+TEEPEQGJTTVNQIMGHSPCOR
+}   
+
+\begin{center}
+  \only<5->{$\longrightarrow N=9$}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{Step 2: Splitting the ciphertext into $N$ subtexts}
+  \small
+\texttt{\\
+\ulr{Y}RNVCMBUS\ulr{T}VNUIZWCY\ulr{T}EHCGOGHA\ulr{P}CSGBMTYZ\ulr{O}FGTHWVNE\ulr{R}YEGGLCNV\ulr{P}ETLXE\\
+QOS\ulr{P}RNRECMEQ\ulr{C}JCJHWPTU\ulr{Y}EVCWMTNT\ulr{T}DVGKJQIP\ulr{W}ZETBAVTQ\ulr{X}AAPMRGHA\ulr{R}YM\\
+KCVXUP\ulr{T}INQVPFYF\ulr{J}ZNOTVFCQ\ulr{W}VTBBMVUM\ulr{C}VEPUWQGL\ulr{D}MONZMNUP\ulr{T}EMKLBOYZ\\
+\ulr{K}ZJHSMUJD\ulr{J}ZMGGVKYF\ulr{B}RATBSYCX\ulr{V}VHQHZBUM\ulr{B}NEBXVGHZ\ulr{X}VTRECMEQ\ulr{C}ZKNHW\\
+RBQ\ulr{T}EZQNQMIY\ulr{T}VNJTVFPA\ulr{A}GRWBUGHA\ulr{C}XEJHWTTM\ulr{P}DWGSMPHQ\ulr{T}EVQHZVAU\ulr{C}XJ\\
+CGBLYY\ulr{P}RRBBRPPM\ulr{S}VRFBMJYY\ulr{H}KINUMNOU\ulr{H}KETWPCXW\ulr{L}RMJXUKHT\ulr{T}KLQIMPNQ\\
+\ulr{V}VNXHWTUM\ulr{C}FPJXBOCP\ulr{S}VLRTLMIY\ulr{B}ZJPCIPNV\ulr{T}QEKWMXUP\ulr{T}IKQFUKDZ\ulr{Z}CEKGM\\
+JUD\ulr{I}VDKXNPOL\ulr{P}CIMNXTOU\ulr{B}VNRECMEQ\ulr{C}EUJXMHNH\ulr{P}UETCIPNV\ulr{T}CIGYLCUD\ulr{D}GG\\
+KGORUB\ulr{P}RAPMAEBG\ulr{S}UEPCIPNV\ulr{T}IACIBGMO\ulr{W}ZENBRMIB\ulr{Y}RNVCMMLQ\ulr{T}XZKCVJIQ\\
+\ulr{S}MONIZWCY\ulr{T}EEPEQGJT\ulr{T}VNQIMGHS\ulr{P}COR
+}
+\end{frame}
+
+\begin{frame}{Step 2: Splitting the ciphertext into $N$ subtexts}
+  \small
+\texttt{\\
+  \ulr{YTTPORPPCYTWXRTJWCDTKJBVBXCTTACPTCPSHHLTVCSBTTZIPBCPTDPSTWYTSTTP}\\
+  \vspace{2mm}
+       RVECFYERJEDZAYIZVVMEZZRVNVZEVGXDEXRVKKRKVFVZQICVCVEUCGRUIZRXMEVC\\
+  \vspace{2mm}
+       NNHSGETNCVVEAMNNTEOMJMAHETKZNREWVJRRIEMLNPLJEKEDINUEIGAEAENZOENO
+}
+\begin{center}
+  $\vdots$
+\end{center}
+\end{frame}
+
+\begin{frame}{Step 3: Frequency analysis per subtext}
+  \begin{columns}[c]
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pictures/histogram_0.png}\\
+
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pictures/histogram_dutch.png}\\
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 3: Frequency analysis per subtext}
+  \begin{columns}[c]
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pictures/histogram_3.png}\\[1em]
+    \includegraphics[width=\linewidth]{pictures/histogram_4.png}
+
+    \column{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pictures/histogram_dutch.png}\\
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 3: Frequency analysis per subtext}
+    \begin{itemize}
+        \item Decrypt the data for every possible letter
+        \item See which one corresponds best with the expected frequency
+        \pause
+        \item $\chi^2$-test:
+            \[\chi^2 = \sum \frac{(O-E)^2}{E}\]
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Step 3: Frequency analysis per subtext}
+\centering
+\begin{tabular}{@{}cr@{\hspace{2.5em}}cr@{}}
+\toprule
+Letter & $\chi^2$-value& Letter & $\chi^2$-value \\
+\midrule
+a & 8.64   & n & 15.20 \\
+b & 16.88  & o & 10.14 \\
+c & 41.29  & \alt<2->{\textbf{p}}{p} & \alt<2->{\textbf{0.68}}{0.68}  \\
+d & 633.07 & q & 3.09  \\
+e & 31.92  & r & 48.25 \\
+f & 36.66  & s & 47.18 \\
+g & 28.75  & t & 15.51 \\
+h & 12.78  & u & 15.58 \\
+i & 24.49  & v & 115.31 \\
+j & 7.32   & w & 125.90 \\
+k & 19.47  & x & 7.02  \\
+l & 42.15  & y & 10.97 \\
+m & 124.32 & z & 206.65 \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Step 3: Frequency analysis per subtext}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccc}
+\toprule
+subtext 0 & subtext 1 & subtext 2 & subtext 3 & subtext 4 & subtext 5 & subtext 6 & subtext 7 & subtext 8 \\
+\midrule
+\alt<2->{\textbf{p: 0.68}}{p: 0.68} & \alt<2->{\textbf{r: 0.31}}{r: 0.31} & \alt<2->{\textbf{a: 0.55}}{a: 0.55} & \alt<2->{\textbf{c: 0.84}}{c: 0.84}  & \alt<2->{\textbf{t: 2.95 }}{t: 2.95 }& \alt<2->{\textbf{i: 0.57}}{i: 0.57} & \alt<2->{\textbf{c: 0.45}}{c: 0.45} & \alt<2->{\textbf{u: 0.60}}{u: 0.60} & \alt<2->{\textbf{m: 1.03}}{m: 1.03} \\
+q: 3.09 & d: 3.62 & n: 6.95 & k: 3.97 & n: 3.18 & r: 7.26 & k: 5.22 & c: 3.50 & q: 5.08 \\
+x: 7.02 & v: 4.01 & i: 7.04 & o: 4.23 & b: 3.75 & q: 7.40 & n: 7.15 & n: 5.03 & u: 6.43 \\
+\bottomrule
+\end{tabular}%
+}
+\pause
+\begin{center}
+  The keyword is \textbf{practicum}
+\end{center}
+\end{frame}
+
+\begin{frame}[fragile]{Step 4: Decryption}
+  \begin{verbatim}
+  JANTJE ZAG EENS PRUIMEN HANGEN,
+  O! ALS EIEREN ZO GROOT. 
+  'T SCHEEN, DAT JANTJE WOU GAAN PLUKKEN,
+  SCHOON ZIJN VADER 'T HEM VERBOOD. 
+  HIER IS 'T, ZEI JANTJE, NOCH MIJN VADER,
+  NOCH DE TUINMAN, DIE HET ZIET:
+  AAN EEN BOOM ZO VOL GELADEN, 
+  MIST MEN VIJF ZES PRUIMEN NIET…
+
+  \end{verbatim}
+\vspace{0.75em}
+  \hfill{\footnotesize Van Alphen (1778)}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering
+  \vspace{2.5cm}
+  {\Huge\bfseries PART 2: RSA}\\[0.5cm]
+\end{frame}
+
+\begin{frame}
+\frametitle{RSA Invention}
+\begin{block}{Problem}
+Once the key of symmetric cryptosystems is found, an adversary can easily decode every message. Rendering the system useless.
+\end{block}
+    \pause
+\begin{block}{Solution}
+    The assymetric RSA or Rivest-Shamir-Adleman cryptosystem (1977).
+\end{block}
+\begin{itemize}
+    \item Idea of assymetry by Whitfield Diffie and Martin Hellman (1976).
+    \item solved by Ron Rivest, Adi Shamir and Leonard Adleman (1977, MIT).
+    \item Similar idea invented by Clifford Cocks (1973-1997, British government).
+\end{itemize}
+\end{frame}
+\begin{frame}
+\frametitle{Relevance}
+\begin{itemize}
+    \item Generally used for cybersecurity including digital signatures.
+    \item Variances are used due to slowness
+    \item Not secure with quantum computers.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{RSA key generation}
+  \begin{enumerate}
+      \pause
+    \item Choose distinct primes $p$ and $q$, compute $n = pq$ and $\varphi(n) = (p-1)(q-1),$ where $\varphi(n):=\#\mathbb{Z}_n^{\times}$ 
+      \pause
+    \item Choose $e$ with $\gcd(e, \varphi(n)) = 1$
+      \pause
+    \item Compute $d$ with $ed \equiv 1 \pmod{\varphi(n)}$
+      \pause
+    \item Public key: $(n, e)$. Private key: $d$
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{RSA encryption and decryption}
+  \begin{itemize}
+    \item Encrypt a message $M$, with $0\leq M\leq n-1$, by computing 
+      \begin{center}
+        $C \equiv M^e \pmod{n}$
+      \end{center}
+    \pause
+    \item Decrypt a ciphertext $C$, with $0\leq C\leq n-1$, by computing 
+      \begin{center}
+        $M \equiv C^d \pmod{n}$
+      \end{center}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Proof of correctness}
+  \begin{block}{Property}
+  The decrypting of an encrypted message $M$ should give $M$ back
+\end{block}
+\pause
+Since we picked $d$ such that $ed \equiv 1 \pmod{\varphi(n)},$
+\[(M^e)^d\equiv M^{ed}\equiv M^{1+k\varphi(n)} \pmod{n}, \]
+for some $k\in\mathbb{Z}$. \pause If $\gcd(M, n)=1$, the Fermat-Euler theorem states that
+\[M^{\varphi(n)}\equiv1\pmod{n}.\]
+\pause
+Then
+\[    M^{1+k\varphi(n)} = M \cdot \left(M^{\varphi(n)}\right)^k \equiv M \cdot 1^k = M \pmod{n}\]
+\end{frame}
+
+\begin{frame}{Proof of correctness}
+  If $\gcd(M, n)>1$, then either $p\mid M$ or $q\mid M.$ Say $p\mid M$, so $q\nmid M$.
+    \pause
+    \begin{itemize}
+      \item Mod $p$: both $M^{ed}$ and $M$ are $\equiv 0 \pmod p$.\pause
+      \item Mod $q$: $\gcd(M,q)=1$, so Fermat's little theorem gives $$M^{q-1}\equiv 1 \pmod q,$$ and since $\varphi(n)=(p-1)(q-1)$ is a multiple of $q-1$ $$ M^{1+k\varphi(n)}\equiv M\cdot\left(M^{(q-1)}\right)^{k(p-1)}\equiv M \pmod q.$$
+    \end{itemize}
+  \pause
+    So by the Chinese Remainder Theorem, $M^{ed}\equiv M \pmod{pq}$.
+\end{frame}
+
+\begin{frame}{Security of RSA}
+  \begin{itemize}
+    \item Security depends on the difficulty of factoring $n$ into $p$ and $q$
+      \pause
+    \item Shor's algorithm would break RSA on a large quantum computer
+  \end{itemize}
+  \vspace{5mm}
+  \centering\includegraphics[width=3.5cm]{pictures/IBM_Quantum_Computer_Demo_at_ITUWTSA_2024,_Delhi_2.jpg}
+\end{frame}
+
+
+\begin{frame}{Shor's algorithm}
+    \begin{itemize}
+        \item Pick a random $1<a<N$
+        \pause
+        \item Quantum routine to find smallest $r$ such that
+        $$a^r\equiv 1 \pmod{N}$$
+        \pause
+        \item If $r$ even:
+        $$a^r-1 = (a^{r/2}-1)(a^{r/2}+1) \equiv 0 \pmod{N}$$
+        \pause
+        \item Compute $\gcd(a^{r/2}-1, N)$ \pause or compute $\gcd(a^{r/2}+1, N)$
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusion}
+    \begin{itemize}
+    \pause
+        \item Caesar Cipher
+    \pause
+        \item Vigenère Cipher
+    \pause
+        \item RSA
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Sources}
+  \begin{itemize}
+    \item Rivest, Shamir, Adleman (1978). A Method for Obtaining Digital Signatures and Public-Key Cryptosystems. \textit{Communications of the ACM}, 21(2), 120--126. \url{https://doi.org/10.1145/359340.359342}
+    \item Wikipedia, ``RSA (cryptosystem)'': \url{https://en.wikipedia.org/wiki/RSA_(cryptosystem)}
+    \item \url{en.wikipedia.org/wiki/Quantum_computing\#/media/File:IBM_Quantum_Computer_Demo_at_ITUWTSA_2024,_Delhi_2.jpg}
+    \item Wikipedia, ``Shor's Algorithm'': \url{https://en.wikipedia.org/wiki/Shor\%27s_algorithm}
+    \end{itemize}
+\end{frame}
+
 
 \end{document}
